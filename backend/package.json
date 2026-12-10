@@ -1,0 +1,17 @@
+{
+  "name": "smart-atm-backend",
+  "version": "2.0.0",
+  "description": "Smart ATM backend with account registration, login, deposits, withdrawals, balance and note inventory",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --experimental-sqlite server.js",
+    "dev": "node --experimental-sqlite server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
