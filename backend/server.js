@@ -4,24 +4,45 @@ const path = require('path');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { DatabaseSync } = require('node:sqlite');
+const fs = require('fs');
+const os = require('os');
+
+function createDatabase(file) {
+  try {
+    const Database = require('better-sqlite3');
+    return new Database(file);
+  } catch (err) {
+    const { DatabaseSync } = require('node:sqlite');
+    const sqliteDb = new DatabaseSync(file);
+    sqliteDb.transaction = (fn) => (...args) => {
+      sqliteDb.exec('BEGIN IMMEDIATE');
+      try {
+        const result = fn(...args);
+        sqliteDb.exec('COMMIT');
+        return result;
+      } catch (txErr) {
+        try { sqliteDb.exec('ROLLBACK'); } catch {}
+        throw txErr;
+      }
+    };
+    return sqliteDb;
+  }
+}
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-secret-before-deployment';
-const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'smart_atm.db');
-const db = new DatabaseSync(DB_FILE);
-db.transaction = (fn) => (...args) => {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = fn(...args);
-    db.exec('COMMIT');
-    return result;
-  } catch (err) {
-    try { db.exec('ROLLBACK'); } catch {}
-    throw err;
+const defaultDbFile = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'smart_atm.db')
+  : path.join(__dirname, 'smart_atm.db');
+const DB_FILE = process.env.DB_FILE || defaultDbFile;
+if (process.env.VERCEL && !fs.existsSync(DB_FILE)) {
+  const bundledDb = path.join(__dirname, 'smart_atm.db');
+  if (fs.existsSync(bundledDb)) {
+    try { fs.copyFileSync(bundledDb, DB_FILE); } catch {}
   }
-};
+}
+const db = createDatabase(DB_FILE);
 const DENOMS = [500, 200, 100, 50];
 const MAX_DEPOSIT_NOTES = Number.MAX_SAFE_INTEGER;
 const DAILY_LIMIT = 25000;
@@ -388,4 +409,8 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error.' });
 });
 
-app.listen(PORT, () => console.log(`Smart ATM server running at http://localhost:${PORT}`));
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`Smart ATM server running at http://localhost:${PORT}`));
+}
+
+module.exports = app;
