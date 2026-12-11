@@ -32,10 +32,12 @@ function createDatabase(file) {
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-secret-before-deployment';
-const defaultDbFile = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'smart_atm.db')
-  : path.join(__dirname, 'smart_atm.db');
-const DB_FILE = process.env.DB_FILE || defaultDbFile;
+const configuredDbFile = process.env.DB_FILE;
+const DB_FILE = process.env.VERCEL
+  ? (configuredDbFile && path.isAbsolute(configuredDbFile) && configuredDbFile.startsWith(os.tmpdir())
+      ? configuredDbFile
+      : path.join(os.tmpdir(), path.basename(configuredDbFile || 'smart_atm.db')))
+  : (configuredDbFile || path.join(__dirname, 'smart_atm.db'));
 if (process.env.VERCEL && !fs.existsSync(DB_FILE)) {
   const bundledDb = path.join(__dirname, 'smart_atm.db');
   if (fs.existsSync(bundledDb)) {
