@@ -41,7 +41,10 @@ const DB_FILE = process.env.VERCEL
 if (process.env.VERCEL && !fs.existsSync(DB_FILE)) {
   const bundledDb = path.join(__dirname, 'smart_atm.db');
   if (fs.existsSync(bundledDb)) {
-    try { fs.copyFileSync(bundledDb, DB_FILE); } catch {}
+    try {
+      fs.copyFileSync(bundledDb, DB_FILE);
+      fs.chmodSync(DB_FILE, 0o666);
+    } catch {}
   }
 }
 const db = createDatabase(DB_FILE);
