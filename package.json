@@ -1,0 +1,15 @@
+{
+  "name": "smart-atm",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node --experimental-sqlite backend/server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
